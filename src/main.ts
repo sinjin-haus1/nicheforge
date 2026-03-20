@@ -3,11 +3,7 @@ import { AppModule } from './app/app.module';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-  
-  // Enable CORS
-  app.enableCors();
-  
   await app.listen(3000);
-  console.log('NicheForge running on http://localhost:3000');
+  console.log('NicheForge running on http://localhost:3000/graphql');
 }
 bootstrap();
