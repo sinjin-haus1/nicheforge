@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { gql, useQuery } from '@apollo/client';
 import Link from 'next/link';
 import { AuthButton } from '../components/AuthButton';
+import { UsageMeter } from '../components/UsageMeter';
+import { UpgradeModal } from '../components/UpgradeModal';
 import {
   Container,
   Typography,
@@ -122,6 +124,7 @@ export default function Home() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedNiche, setSelectedNiche] = useState<Niche | null>(null);
   const [showTrending, setShowTrending] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const { data: nichesData, loading: nichesLoading, error: nichesError } = useQuery(GET_NICHES, {
     skip: showTrending,
@@ -166,6 +169,7 @@ export default function Home() {
               Hook Generator
             </Button>
           </Link>
+          <UsageMeter />
           <AuthButton />
         </Toolbar>
       </AppBar>
@@ -201,8 +205,17 @@ export default function Home() {
             <CircularProgress />
           </Box>
         ) : nichesError ? (
-          <Alert severity="error">
-            Error loading niches: {nichesError.message}
+          <Alert
+            severity={nichesError.message?.includes('limit') ? 'warning' : 'error'}
+            action={
+              nichesError.message?.includes('limit') ? (
+                <Button size="small" onClick={() => setUpgradeOpen(true)}>Upgrade</Button>
+              ) : undefined
+            }
+          >
+            {nichesError.message?.includes('limit')
+              ? 'Monthly limit reached. Upgrade to keep searching.'
+              : `Error loading niches: ${nichesError.message}`}
           </Alert>
         ) : (
           <Grid container spacing={3}>
@@ -364,6 +377,12 @@ export default function Home() {
           </Box>
         )}
       </Container>
+
+      <UpgradeModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        limitType="nicheSearches"
+      />
     </Box>
   );
 }

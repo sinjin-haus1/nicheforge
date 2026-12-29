@@ -28,6 +28,8 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import BoltIcon from '@mui/icons-material/Bolt';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Link from 'next/link';
+import { UsageMeter } from '../../components/UsageMeter';
+import { UpgradeModal } from '../../components/UpgradeModal';
 
 const GENERATE_HOOKS = gql`
   query GenerateHooks($niche: String!, $count: Int) {
@@ -153,6 +155,7 @@ export default function HooksPage() {
   const [niche, setNiche] = useState('');
   const [copied, setCopied] = useState(false);
   const [hasGenerated, setHasGenerated] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const [generateHooks, { data: generated, loading: generating, error: generateError }] =
     useLazyQuery(GENERATE_HOOKS);
@@ -185,6 +188,7 @@ export default function HooksPage() {
           <Typography variant="h6" component="div" sx={{ flexGrow: 1 }}>
             Viral Hook Generator
           </Typography>
+          <UsageMeter />
         </Toolbar>
       </AppBar>
 
@@ -255,8 +259,18 @@ export default function HooksPage() {
 
         {/* Error */}
         {generateError && (
-          <Alert severity="error" sx={{ mb: 3 }}>
-            Failed to generate hooks: {generateError.message}
+          <Alert
+            severity={generateError.message?.includes('limit') ? 'warning' : 'error'}
+            sx={{ mb: 3 }}
+            action={
+              generateError.message?.includes('limit') ? (
+                <Button size="small" onClick={() => setUpgradeOpen(true)}>Upgrade</Button>
+              ) : undefined
+            }
+          >
+            {generateError.message?.includes('limit')
+              ? 'Monthly hook limit reached. Upgrade to keep generating.'
+              : `Failed to generate hooks: ${generateError.message}`}
           </Alert>
         )}
 
@@ -304,6 +318,12 @@ export default function HooksPage() {
           </Box>
         )}
       </Container>
+
+      <UpgradeModal
+        open={upgradeOpen}
+        onClose={() => setUpgradeOpen(false)}
+        limitType="hookGenerations"
+      />
 
       <Snackbar
         open={copied}
